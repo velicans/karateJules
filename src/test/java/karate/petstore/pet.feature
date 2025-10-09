@@ -11,94 +11,75 @@ Feature: Pet Operations
     When method post
     Then status 405
 
-  Scenario: Update an existing pet - Invalid ID
+  Scenario Outline: Update an existing pet
     Given path 'pet'
-    And request petJson
+    And request <request>
     When method put
-    Then status 400
+    Then status <status>
 
-  Scenario: Update an existing pet - Pet not found
-    Given path 'pet'
-    * def petJson404 = petJson
-    * eval petJson404.id = 99999
-    And request petJson404
-    When method put
-    Then status 404
+    Examples:
+      | request | status |
+      | petJson | 400 |
+      | "{ \"id\": 99999, \"name\": \"doggie\", \"photoUrls\": [\"string\"] }" | 404 |
+      | "{ \"id\": 1, \"name\": \"\" }" | 405 |
 
-  Scenario: Update an existing pet - Validation exception
-    Given path 'pet'
-    And request { "id": 1, "name": "" }
-    When method put
-    Then status 405
-
-  Scenario: Find pets by status - Bad request
+  Scenario Outline: Find pets by status
     Given path 'pet', 'findByStatus'
-    And param status = 'invalid'
+    And param status = '<statusValue>'
     When method get
-    Then status 400
+    Then status <expectedStatus>
 
-  Scenario: Find pets by status
-    Given path 'pet', 'findByStatus'
-    And param status = 'available'
-    When method get
-    Then status 200
+    Examples:
+      | statusValue | expectedStatus |
+      | invalid     | 400            |
+      | available   | 200            |
 
-  Scenario: Find pets by tags - Invalid tag
+  Scenario Outline: Find pets by tags
     Given path 'pet', 'findByTags'
-    And param tags = 'invalid'
+    And param tags = '<tagValue>'
     When method get
-    Then status 400
+    Then status <expectedStatus>
 
-  Scenario: Find pets by tags
-    Given path 'pet', 'findByTags'
-    And param tags = 'tag1'
+    Examples:
+      | tagValue | expectedStatus |
+      | invalid  | 400            |
+      | tag1     | 200            |
+
+  Scenario Outline: Find pet by ID
+    Given path 'pet', <petId>
     When method get
-    Then status 200
+    Then status <expectedStatus>
 
-  Scenario: Find pet by ID - Invalid ID
-    Given path 'pet', 99999
-    When method get
-    Then status 400
+    Examples:
+      | petId    | expectedStatus |
+      | 99999    | 400            |
+      | 1        | 404            |
+      | 2        | 200            |
 
-  Scenario: Find pet by ID - Pet not found
+  Scenario Outline: Update pet with form data
     Given path 'pet', 1
-    When method get
-    Then status 404
-
-  Scenario: Find pet by ID
-    Given path 'pet', 1
-    When method get
-    Then status 200
-
-  Scenario: Update pet with form data - Invalid input
-    Given path 'pet', 1
-    And form field name = ''
+    And form field name = '<nameValue>'
     When method post
-    Then status 405
+    Then status <expectedStatus>
 
-  Scenario: Update pet with form data
-    Given path 'pet', 1
-    And form field name = 'updatedName'
-    When method post
-    Then status 200
+    Examples:
+      | nameValue   | expectedStatus |
+      |             | 405            |
+      | updatedName | 200            |
 
-  Scenario: Delete pet - Invalid ID
-    Given path 'pet', 'invalid'
+  Scenario Outline: Delete pet
+    Given path 'pet', <petId>
     When method delete
-    Then status 400
+    Then status <expectedStatus>
 
-  Scenario: Delete pet - Pet not found
-    Given path 'pet', 99999
-    When method delete
-    Then status 404
-
-  Scenario: Delete pet
-    Given path 'pet', 1
-    When method delete
-    Then status 200
+    Examples:
+      | petId   | expectedStatus |
+      | invalid | 400            |
+      | 99999   | 404            |
+      | 3       | 200            |
 
   Scenario: Upload image for pet
     Given path 'pet', 1, 'uploadImage'
-    And multipart file file = { read: 'classpath:sample.jpg' }
+    And multipart file file = { value: 'dummy content', filename: 'dummy.jpg' }
     When method post
     Then status 200

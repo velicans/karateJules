@@ -10,44 +10,35 @@ Feature: Store Operations
     When method get
     Then status 200
 
-  Scenario: Place an order for a pet - Invalid order
+  Scenario Outline: Place an order for a pet
     Given path 'store', 'order'
-    And request { "petId": -1 }
+    And request <requestBody>
     When method post
-    Then status 400
+    Then status <status>
 
-  Scenario: Place an order for a pet
-    Given path 'store', 'order'
-    And request orderJson
-    When method post
-    Then status 200
+    Examples:
+      | requestBody     | status |
+      | { "petId": -1 } | 400    |
+      | orderJson       | 200    |
 
-  Scenario: Find purchase order by ID - Invalid ID
-    Given path 'store', 'order', -1
+  Scenario Outline: Find purchase order by ID
+    Given path 'store', 'order', <orderId>
     When method get
-    Then status 400
+    Then status <status>
 
-  Scenario: Find purchase order by ID - Order not found
-    Given path 'store', 'order', 99999
-    When method get
-    Then status 404
+    Examples:
+      | orderId | status |
+      | -1      | 400    |
+      | 99999   | 404    |
+      | 2       | 200    |
 
-  Scenario: Find purchase order by ID
-    Given path 'store', 'order', 1
-    When method get
-    Then status 200
-
-  Scenario: Delete purchase order by ID - Invalid ID
-    Given path 'store', 'order', -1
+  Scenario Outline: Delete purchase order by ID
+    Given path 'store', 'order', <orderId>
     When method delete
-    Then status 400
+    Then status <status>
 
-  Scenario: Delete purchase order by ID - Order not found
-    Given path 'store', 'order', 99999
-    When method delete
-    Then status 404
-
-  Scenario: Delete purchase order by ID
-    Given path 'store', 'order', 1
-    When method delete
-    Then status 200
+    Examples:
+      | orderId | status |
+      | -1      | 400    |
+      | 99999   | 404    |
+      | 3       | 200    |
